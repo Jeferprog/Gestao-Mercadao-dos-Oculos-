@@ -31,10 +31,32 @@ function Loading() {
 }
 
 function ProtectedRoute({ children }) {
-  const { session, loading } = useAuth()
+  const { session, profile, loading } = useAuth()
   if (loading) return <Loading />
   if (!session) return <Navigate to="/login" replace />
+  // O banco só libera dados para admin ou vendedor ativo com filial.
+  if (profile && profile.papel !== 'admin' && (profile.ativo === false || !profile.filial_id)) return <AcessoPendente />
   return children
+}
+
+function AcessoPendente() {
+  const { signOut } = useAuth()
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f0f4f8', padding: '1.5rem' }}>
+      <div style={{ background: '#fff', borderRadius: '0.75rem', padding: '2rem', maxWidth: '420px', textAlign: 'center', boxShadow: '0 10px 30px rgba(0,0,0,0.08)', fontFamily: "'Inter', sans-serif" }}>
+        <div style={{ fontSize: '2.25rem', marginBottom: '0.75rem' }}>🔒</div>
+        <h1 style={{ fontSize: '1.15rem', margin: '0 0 0.5rem', color: '#191c1e' }}>Acesso pendente</h1>
+        <p style={{ fontSize: '0.9rem', color: '#5a403e', margin: '0 0 1.25rem', lineHeight: 1.5 }}>
+          Seu usuário está desativado ou ainda não tem uma filial definida. Peça ao administrador para
+          liberar o seu acesso em Configurações → Vendedores.
+        </p>
+        <button onClick={signOut}
+          style={{ padding: '0.6rem 1.25rem', background: '#c0272d', color: '#fff', border: 'none', borderRadius: '0.375rem', fontWeight: '600', cursor: 'pointer' }}>
+          Sair
+        </button>
+      </div>
+    </div>
+  )
 }
 
 // Rota exclusiva de administradores. Vendedor é redirecionado à tela inicial.
