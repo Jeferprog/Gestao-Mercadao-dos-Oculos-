@@ -34,8 +34,8 @@ function ProtectedRoute({ children }) {
   const { session, profile, loading } = useAuth()
   if (loading) return <Loading />
   if (!session) return <Navigate to="/login" replace />
-  // O banco só libera dados para admin ou vendedor ativo com filial.
-  if (profile && profile.papel !== 'admin' && (profile.ativo === false || !profile.filial_id)) return <AcessoPendente />
+  // Conta criada por fora do sistema: o banco não libera nenhum dado.
+  if (profile && profile.liberado === false) return <AcessoPendente />
   return children
 }
 
@@ -47,8 +47,8 @@ function AcessoPendente() {
         <div style={{ fontSize: '2.25rem', marginBottom: '0.75rem' }}>🔒</div>
         <h1 style={{ fontSize: '1.15rem', margin: '0 0 0.5rem', color: '#191c1e' }}>Acesso pendente</h1>
         <p style={{ fontSize: '0.9rem', color: '#5a403e', margin: '0 0 1.25rem', lineHeight: 1.5 }}>
-          Seu usuário está desativado ou ainda não tem uma filial definida. Peça ao administrador para
-          liberar o seu acesso em Configurações → Vendedores.
+          Seu usuário ainda não foi liberado. Peça ao administrador para liberar o seu acesso em
+          Configurações → Vendedores (basta abrir o seu cadastro e salvar).
         </p>
         <button onClick={signOut}
           style={{ padding: '0.6rem 1.25rem', background: '#c0272d', color: '#fff', border: 'none', borderRadius: '0.375rem', fontWeight: '600', cursor: 'pointer' }}>
