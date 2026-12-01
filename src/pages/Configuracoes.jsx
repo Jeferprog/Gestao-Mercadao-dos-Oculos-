@@ -799,6 +799,7 @@ function TabVendedores({ showToast }) {
         nome: form.nome.trim(), papel: form.papel,
         comissao_percentual: parseFloat(form.comissao_percentual) || 0,
         filial_id: form.filial_id || null,
+        liberado: true,
       }).eq('id', data.user.id)
       if (upErr) { setModalError('Usuário criado, mas houve erro ao definir o perfil: ' + upErr.message); setSaving(false); await loadVendedores(); return }
     }
@@ -813,6 +814,7 @@ function TabVendedores({ showToast }) {
       nome: form.nome.trim(), papel: form.papel,
       comissao_percentual: parseFloat(form.comissao_percentual) || 0,
       filial_id: form.filial_id || null,
+      liberado: true,
     }).eq('id', form.id)
     if (error) { setModalError('Erro ao atualizar: ' + error.message); setSaving(false); return }
     setSaving(false); fecharModal(); await loadVendedores()
