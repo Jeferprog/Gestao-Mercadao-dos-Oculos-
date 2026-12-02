@@ -37,6 +37,11 @@ const NAV_ITEMS = [
     icon: 'credit_card_off',
   },
   {
+    to: '/pequenas-causas',
+    label: 'Pequenas Causas',
+    icon: 'gavel',
+  },
+  {
     to: '/clientes',
     label: 'Clientes',
     icon: 'contacts',

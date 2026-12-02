@@ -5,6 +5,7 @@ import { buscarTodos } from '../lib/paginar'
 import { useAuth } from '../contexts/AuthContext'
 import { C, F, card as dsCard, inputCss as dsInputCss } from '../lib/ds'
 import { logErro } from '../lib/erros'
+import { PC_STATUS_OPTS } from '../lib/indicadores'
 
 /* inputCss sem width — usado em células de tabela com larguras variadas */
 const { width: _w, ...inputCss } = dsInputCss
@@ -412,7 +413,6 @@ async function importarBoletos(boletos, filialId, { periodoInicio, periodoFim, n
 }
 
 const STATUS_OPTS = ['Novo', 'Em andamento', 'Negociado', 'Protestado', 'Quitado']
-const PC_STATUS_OPTS = ['Encaminhar documentos', 'Documentação enviada', 'Aguardando a audiência', 'Processo em andamento', 'Processo concluído']
 
 const novoBoletoVazio = () => ({
   data_vencimento: '', valor: '', nosso_numero: '', numero_doc: '',
