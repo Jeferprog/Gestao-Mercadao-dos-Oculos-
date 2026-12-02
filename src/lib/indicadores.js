@@ -50,3 +50,5 @@ export function somarFormas(vendas) {
   return r
 }
 
+// Status do processo de pequenas causas (Cobrança → ficha do devedor).
+export const PC_STATUS_OPTS = ['Encaminhar documentos', 'Documentação enviada', 'Aguardando a audiência', 'Processo em andamento', 'Processo concluído']

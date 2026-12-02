@@ -12,6 +12,7 @@ import Clientes from './pages/Clientes'
 import CaptacaoClientes from './pages/CaptacaoClientes'
 import Configuracoes from './pages/Configuracoes'
 import Agenda from './pages/Agenda'
+import PequenasCausas from './pages/PequenasCausas'
 
 function Loading() {
   return (
@@ -93,6 +94,7 @@ function AppRoutes() {
         <Route path="resumo" element={<AdminRoute><Resumo /></AdminRoute>} />
         <Route path="vendedores" element={<Vendedores />} />
         <Route path="cobrancas" element={<Cobrancas />} />
+        <Route path="pequenas-causas" element={<PequenasCausas />} />
         <Route path="clientes" element={<Clientes />} />
         <Route path="captacao" element={<CaptacaoClientes />} />
         <Route path="agenda" element={<Agenda />} />
