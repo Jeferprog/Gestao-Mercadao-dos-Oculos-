@@ -490,6 +490,7 @@ export default function Cobrancas() {
     busca: '', status: '', somenteNovos: false, incluirSemVencidos: false,
     pequenasCausas: '', // '' = todos | 'com' | 'sem'
     audiencia: '',      // '' = todos | 'com' | 'sem'
+    tipoCred: '',       // '' = todos | 'proprio' | 'financeira'
   })
   const [filtroVencInicio, setFiltroVencInicio] = useState('')
   const [filtroVencFim,    setFiltroVencFim]    = useState('')
@@ -502,6 +503,7 @@ export default function Cobrancas() {
   const [filtroBolVencFim,   setFiltroBolVencFim]   = useState('')
   const [filtroBolNome,      setFiltroBolNome]      = useState('')  // busca pelo nome do devedor
   const [filtroBolRapido,    setFiltroBolRapido]    = useState('')  // '', aberto, vencido, a_vencer, quitado
+  const [filtroBolTipoCred,  setFiltroBolTipoCred]  = useState('')  // '', proprio, financeira
 
   const [docs,         setDocs]         = useState([])
   const [loadingDocs,  setLoadingDocs]  = useState(false)
@@ -556,7 +558,9 @@ export default function Cobrancas() {
   function valorAberto(dev) { return abertos(dev).reduce((s, b) => s + (b.valor || 0), 0) }
   // VENCIDOS = em aberto e com vencimento antes de hoje (os "a vencer" não entram).
   const hojeISO = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` })()  // data local
-  function vencidos(dev) { return abertos(dev).filter(b => b.data_vencimento && String(b.data_vencimento).slice(0, 10) < hojeISO) }
+  // Com o filtro de tipo (Crediário Próprio/Financeira), a lista considera só os boletos daquele tipo.
+  const doTipo = b => !filtros.tipoCred || tipoCrediario(b.nosso_numero) === filtros.tipoCred
+  function vencidos(dev) { return abertos(dev).filter(b => doTipo(b) && b.data_vencimento && String(b.data_vencimento).slice(0, 10) < hojeISO) }
   function valorVencido(dev) { return vencidos(dev).reduce((s, b) => s + (b.valor || 0), 0) }
 
   /* ── filtros ── */
@@ -567,6 +571,7 @@ export default function Cobrancas() {
     // histórico: observações, lembretes e documentos).
     const mostrarTodos = !!filtros.busca || filtros.incluirSemVencidos
     if (!mostrarTodos && vencidos(dev).length === 0) return false
+    if (filtros.tipoCred && !(dev.cobrancas_boletos || []).some(doTipo)) return false
     if (filtros.busca && !semAcentoBusca(dev.nome_pagador).includes(semAcentoBusca(filtros.busca))) return false
     if (filtros.status && dev.status_cobranca !== filtros.status) return false
     if (filtros.somenteNovos && dev.status_cobranca !== 'Novo') return false
@@ -1054,6 +1059,7 @@ export default function Cobrancas() {
     }
     if (filtroBolSitAtual && b.situacao_atual !== filtroBolSitAtual) return false
     if (filtroBolSitBanco && b.situacao_boleto !== filtroBolSitBanco) return false
+    if (filtroBolTipoCred && tipoCrediario(b.nosso_numero) !== filtroBolTipoCred) return false
     if (filtroBolFilial && b.filial_id_dev !== filtroBolFilial) return false
     if (filtroBolVencInicio && b.data_vencimento < filtroBolVencInicio) return false
     if (filtroBolVencFim && b.data_vencimento > filtroBolVencFim) return false
@@ -1095,6 +1101,7 @@ export default function Cobrancas() {
     if (filtros.pequenasCausas === 'sem') p.push('Sem pequenas causas')
     if (filtros.audiencia === 'com') p.push('Com audiência')
     if (filtros.audiencia === 'sem') p.push('Sem audiência')
+    if (filtros.tipoCred) p.push(ROTULO_CREDIARIO[filtros.tipoCred])
     if (filtroFilial && filialMap[filtroFilial]) p.push(`Filial: ${filialMap[filtroFilial]}`)
     if (filtroVencInicio) p.push(`Venc. de ${fDate(filtroVencInicio)}`)
     if (filtroVencFim) p.push(`Venc. até ${fDate(filtroVencFim)}`)
@@ -2038,6 +2045,13 @@ export default function Cobrancas() {
                 <option value="com">Com pequenas causas</option>
                 <option value="sem">Sem pequenas causas</option>
               </select>
+              <select value={filtros.tipoCred} aria-label="Tipo de crediário"
+                onChange={e => setFiltros(f => ({ ...f, tipoCred: e.target.value }))}
+                style={{ ...inputCss, minWidth: '150px' }}>
+                <option value="">Tipo: todos</option>
+                <option value="proprio">{ROTULO_CREDIARIO.proprio}</option>
+                <option value="financeira">{ROTULO_CREDIARIO.financeira}</option>
+              </select>
               <select value={filtros.audiencia}
                 onChange={e => setFiltros(f => ({ ...f, audiencia: e.target.value }))}
                 style={{ ...inputCss, minWidth: '140px' }}>
@@ -2051,8 +2065,8 @@ export default function Cobrancas() {
                   onChange={e => setFiltros(f => ({ ...f, incluirSemVencidos: e.target.checked }))} />
                 Incluir clientes sem vencidos
               </label>
-              {(filtros.busca || filtros.status || filtros.somenteNovos || filtros.incluirSemVencidos || filtros.pequenasCausas || filtros.audiencia || temFiltrosVenc) && (
-                <button onClick={() => { setFiltros({ busca: '', status: '', somenteNovos: false, incluirSemVencidos: false, pequenasCausas: '', audiencia: '' }); setFiltroVencInicio(''); setFiltroVencFim(''); setFiltroSitBoleto('') }}
+              {(filtros.busca || filtros.status || filtros.somenteNovos || filtros.incluirSemVencidos || filtros.pequenasCausas || filtros.audiencia || filtros.tipoCred || temFiltrosVenc) && (
+                <button onClick={() => { setFiltros({ busca: '', status: '', somenteNovos: false, incluirSemVencidos: false, pequenasCausas: '', audiencia: '', tipoCred: '' }); setFiltroVencInicio(''); setFiltroVencFim(''); setFiltroSitBoleto('') }}
                   style={{ fontSize: '0.8rem', color: C.statusDanger, background: 'none', border: 'none', cursor: 'pointer', fontWeight: '600', padding: '0.3rem 0.5rem', fontFamily: F.body }}>
                   ✕ Limpar
                 </button>
@@ -2319,6 +2333,14 @@ export default function Cobrancas() {
                 <option value="">Sit. Banco (todas)</option>
                 {sitsBancoDB.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
+              <select
+                value={filtroBolTipoCred} onChange={e => setFiltroBolTipoCred(e.target.value)}
+                aria-label="Tipo de crediário" style={{ ...inputCss, minWidth: '150px' }}
+              >
+                <option value="">Tipo: todos</option>
+                <option value="proprio">{ROTULO_CREDIARIO.proprio}</option>
+                <option value="financeira">{ROTULO_CREDIARIO.financeira}</option>
+              </select>
               {isAdmin && (
                 <select
                   value={filtroBolFilial} onChange={e => setFiltroBolFilial(e.target.value)}
@@ -2337,7 +2359,7 @@ export default function Cobrancas() {
                 style={{ ...inputCss, width: '140px' }} title="Vencimento até"
               />
               <button
-                onClick={() => { setFiltroBolNome(''); setFiltroBolRapido(''); setFiltroBolSitAtual(''); setFiltroBolSitBanco(''); setFiltroBolFilial(''); setFiltroBolVencInicio(''); setFiltroBolVencFim('') }}
+                onClick={() => { setFiltroBolNome(''); setFiltroBolRapido(''); setFiltroBolSitAtual(''); setFiltroBolSitBanco(''); setFiltroBolTipoCred(''); setFiltroBolFilial(''); setFiltroBolVencInicio(''); setFiltroBolVencFim('') }}
                 style={{ padding: '0.45rem 0.9rem', borderRadius: '0.5rem', border: `1px solid ${C.borderSubtle}`, background: C.surfaceContainerHigh, color: C.onSurfaceVariant, cursor: 'pointer', fontSize: '0.82rem', fontFamily: F.body }}
               >Limpar filtros</button>
               <button
