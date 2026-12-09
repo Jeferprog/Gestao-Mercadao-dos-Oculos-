@@ -5,7 +5,7 @@ import { buscarTodos } from '../lib/paginar'
 import { useAuth } from '../contexts/AuthContext'
 import { logErro } from '../lib/erros'
 import { C, F, card, inputCss, thStyle, tdStyle, pill } from '../lib/ds'
-import { boletoQuitado, semAcentoUp, PC_STATUS_OPTS } from '../lib/indicadores'
+import { boletoQuitado, semAcentoUp, PC_STATUS_OPTS, rotuloCrediarioDevedor } from '../lib/indicadores'
 
 const fBRL = v => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const fData = iso => iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : ''
@@ -44,7 +44,7 @@ export default function PequenasCausas() {
       let q = supabase.from('cobrancas_devedores')
         .select(`id, nome_pagador, pagador, telefone, filial_id, status_cobranca, ultima_atualizacao,
           status_pequenas_causas, data_audiencia, situacao_audiencia,
-          cobrancas_boletos ( valor, data_vencimento, data_liquidacao, situacao_atual, situacao_boleto )`)
+          cobrancas_boletos ( valor, data_vencimento, data_liquidacao, situacao_atual, situacao_boleto, nosso_numero )`)
         .eq('pequenas_causas', true)
       if (filtroFilial) q = q.eq('filial_id', filtroFilial)
       else if (!isAdmin && profile?.filial_id) q = q.eq('filial_id', profile.filial_id)
@@ -187,7 +187,10 @@ export default function PequenasCausas() {
                       onMouseEnter={e => e.currentTarget.style.background = C.surfaceContainerLow}
                       onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
                       <td style={tdStyle}>
-                        <div style={{ fontWeight: '700' }}>{l.nome_pagador}</div>
+                        <div style={{ fontWeight: '700' }}>
+                          {l.nome_pagador}
+                          {rotuloCrediarioDevedor(l.cobrancas_boletos) && <span style={{ fontWeight: '500', color: C.onSurfaceVariant, fontSize: '0.85em' }}> ({rotuloCrediarioDevedor(l.cobrancas_boletos)})</span>}
+                        </div>
                         {l.pagador && semAcentoUp(l.pagador) !== semAcentoUp(l.nome_pagador) && (
                           <div style={{ fontSize: '0.75rem', color: C.onSurfaceVariant }}>Pagador: {l.pagador}</div>
                         )}

@@ -52,3 +52,17 @@ export function somarFormas(vendas) {
 
 // Status do processo de pequenas causas (Cobrança → ficha do devedor).
 export const PC_STATUS_OPTS = ['Encaminhar documentos', 'Documentação enviada', 'Aguardando a audiência', 'Processo em andamento', 'Processo concluído']
+
+// Tipo do crediário pelo Nosso Número do banco: o 1º dígito depois da barra
+// é 1 (crediário próprio) ou 2 (boleto pela financeira).
+export const ROTULO_CREDIARIO = { proprio: 'Crediário Próprio', financeira: 'Crediário Financeira' }
+export function tipoCrediario(nossoNumero) {
+  const m = String(nossoNumero || '').match(/\/\s*(\d)/)
+  return m?.[1] === '1' ? 'proprio' : m?.[1] === '2' ? 'financeira' : null
+}
+// Para o nome do cliente: "Crediário Próprio", "Crediário Financeira" ou os dois.
+export function rotuloCrediarioDevedor(boletos) {
+  const tipos = new Set((boletos || []).map(b => tipoCrediario(b.nosso_numero)).filter(Boolean))
+  if (tipos.size === 2) return 'Crediário Próprio e Financeira'
+  return tipos.size ? ROTULO_CREDIARIO[[...tipos][0]] : ''
+}
