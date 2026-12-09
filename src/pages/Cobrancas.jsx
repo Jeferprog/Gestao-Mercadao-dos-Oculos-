@@ -5,7 +5,24 @@ import { buscarTodos } from '../lib/paginar'
 import { useAuth } from '../contexts/AuthContext'
 import { C, F, card as dsCard, inputCss as dsInputCss } from '../lib/ds'
 import { logErro } from '../lib/erros'
-import { PC_STATUS_OPTS } from '../lib/indicadores'
+import { PC_STATUS_OPTS, tipoCrediario, ROTULO_CREDIARIO, rotuloCrediarioDevedor } from '../lib/indicadores'
+
+// "(Crediário Próprio)" ao lado do nome do cliente.
+function TipoCred({ boletos }) {
+  const r = rotuloCrediarioDevedor(boletos)
+  return r ? <span style={{ fontWeight: '500', color: C.onSurfaceVariant, fontSize: '0.85em' }}> ({r})</span> : null
+}
+// Etiqueta ao lado do Nosso Número de um boleto.
+function EtiquetaCred({ nossoNumero }) {
+  const t = tipoCrediario(nossoNumero)
+  if (!t) return null
+  return (
+    <span style={{ marginLeft: '0.4rem', whiteSpace: 'nowrap', fontFamily: F.body, fontSize: '0.7rem', fontWeight: '700', borderRadius: '9999px', padding: '0.1rem 0.5rem',
+      background: t === 'proprio' ? C.statusInfoBg : C.statusWarningBg, color: t === 'proprio' ? C.statusInfo : C.statusWarning }}>
+      {ROTULO_CREDIARIO[t]}
+    </span>
+  )
+}
 
 /* inputCss sem width — usado em células de tabela com larguras variadas */
 const { width: _w, ...inputCss } = dsInputCss
@@ -1013,6 +1030,7 @@ export default function Cobrancas() {
     (dev.cobrancas_boletos || []).map(b => ({
       ...b,
       nome_pagador: dev.nome_pagador,
+      tipo_cred_dev: rotuloCrediarioDevedor(dev.cobrancas_boletos),
       filial_id_dev: dev.filial_id,
       filial_nome: filialMap[dev.filial_id] || '—',
     }))
@@ -1050,6 +1068,7 @@ export default function Cobrancas() {
       'Devedor':          b.nome_pagador,
       'Filial':           b.filial_nome,
       'Nosso Nº':         b.nosso_numero || '',
+      'Tipo':             ROTULO_CREDIARIO[tipoCrediario(b.nosso_numero)] || '',
       'Nº Doc':           b.numero_doc   || '',
       'Vencimento':       fDate(b.data_vencimento),
       'Valor':            b.valor || 0,
@@ -1092,7 +1111,7 @@ export default function Cobrancas() {
 
     const linhas = listaFiltrada.map(dev => `
       <tr>
-        <td>${escHtml(dev.nome_pagador)}</td>
+        <td>${escHtml(dev.nome_pagador)}${rotuloCrediarioDevedor(dev.cobrancas_boletos) ? ` (${escHtml(rotuloCrediarioDevedor(dev.cobrancas_boletos))})` : ''}</td>
         ${mostrarFilial ? `<td>${escHtml(filialMap[dev.filial_id] || '—')}</td>` : ''}
         <td>${escHtml(dev.telefone || '—')}</td>
         <td class="c">${vencidos(dev).length}</td>
@@ -1481,7 +1500,7 @@ export default function Cobrancas() {
             {/* cabeçalho do modal */}
             <div style={{ padding: '1.5rem 1.75rem', borderBottom: `1px solid ${C.borderSubtle}`, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem' }}>
               <div>
-                <div style={{ fontWeight: '800', color: C.onSurface, fontSize: '1.15rem', fontFamily: F.headline }}>{modalDev.nome_pagador}</div>
+                <div style={{ fontWeight: '800', color: C.onSurface, fontSize: '1.15rem', fontFamily: F.headline }}>{modalDev.nome_pagador}<TipoCred boletos={modalDev.cobrancas_boletos} /></div>
                 <div style={{ fontSize: '0.8rem', color: C.onSurfaceVariant, marginTop: '2px', fontFamily: F.body }}>
                   {abertos(modalDev).length} boleto{abertos(modalDev).length !== 1 ? 's' : ''} em aberto
                   {' · '}Total: <strong style={{ color: C.statusDanger, fontFamily: F.mono }}>{fBRL(valorAberto(modalDev))}</strong>
@@ -1560,7 +1579,7 @@ export default function Cobrancas() {
                               <strong style={{ color: emAberto ? C.statusDanger : C.onSurfaceVariant, fontFamily: F.mono, fontSize: '0.9rem' }}>{fBRL(b.valor)}</strong>
                             </div>
                             {b.nosso_numero && (
-                              <div style={{ color: C.onSurfaceVariant, fontFamily: F.mono, fontSize: '0.78rem' }}>Nosso nº {b.nosso_numero}</div>
+                              <div style={{ color: C.onSurfaceVariant, fontFamily: F.mono, fontSize: '0.78rem' }}>Nosso nº {b.nosso_numero}<EtiquetaCred nossoNumero={b.nosso_numero} /></div>
                             )}
                             <span style={{ marginLeft: 'auto', background: emAberto ? C.statusDangerBg : C.statusSuccessBg, color: emAberto ? C.statusDanger : C.statusSuccess, borderRadius: '9999px', padding: '0.15rem 0.6rem', fontSize: '0.72rem', fontWeight: '700', fontFamily: F.body }}>
                               {emAberto ? 'Em aberto' : 'Quitado'}
@@ -2120,7 +2139,7 @@ export default function Cobrancas() {
                                 {dev.nome_pagador.charAt(0)}
                               </div>
                               <div>
-                                <div style={{ fontWeight: '700', color: C.onSurface, fontSize: '0.875rem', fontFamily: F.body }}>{dev.nome_pagador}</div>
+                                <div style={{ fontWeight: '700', color: C.onSurface, fontSize: '0.875rem', fontFamily: F.body }}>{dev.nome_pagador}<TipoCred boletos={dev.cobrancas_boletos} /></div>
                                 {dev.status_cobranca === 'Novo' && (
                                   <span style={{ fontSize: '0.68rem', fontWeight: '800', background: C.primaryContainer, color: C.onPrimary, padding: '1px 6px', borderRadius: '9999px', letterSpacing: '0.5px', fontFamily: F.body }}>NOVO</span>
                                 )}
@@ -2230,7 +2249,7 @@ export default function Cobrancas() {
                           {isProxima && <div style={{ fontSize: '0.72rem', color: C.statusWarning, fontFamily: F.body }}>em {dias} dia{dias > 1 ? 's' : ''}</div>}
                           {isPassada && <div style={{ fontSize: '0.72rem', color: C.onSurfaceVariant, fontFamily: F.body }}>há {Math.abs(dias)} dia{Math.abs(dias) > 1 ? 's' : ''}</div>}
                         </td>
-                        <td style={{ padding: '0.7rem 0.875rem', fontWeight: '700', color: C.onSurface, fontFamily: F.body }}>{dev.nome_pagador}</td>
+                        <td style={{ padding: '0.7rem 0.875rem', fontWeight: '700', color: C.onSurface, fontFamily: F.body }}>{dev.nome_pagador}<TipoCred boletos={dev.cobrancas_boletos} /></td>
                         <td style={{ padding: '0.7rem 0.875rem', color: C.onSurfaceVariant, fontSize: '0.82rem', fontFamily: F.body }}>{dev.situacao_audiencia || <span style={{ color: C.outlineVariant }}>—</span>}</td>
                         <td style={{ padding: '0.7rem 0.875rem' }}>
                           <span style={{ background: sStyle.bg, color: sStyle.color, borderRadius: '0.4rem', padding: '0.2rem 0.55rem', fontSize: '0.75rem', fontWeight: '700', fontFamily: F.body }}>
@@ -2362,9 +2381,9 @@ export default function Cobrancas() {
                       const liquidado = boletoQuitado(b)
                       return (
                         <tr key={b.id} style={{ borderBottom: `1px solid ${C.borderSubtle}`, background: liquidado ? C.statusSuccessBg + '33' : 'transparent' }}>
-                          <td style={{ padding: '0.6rem 0.875rem', fontWeight: '600', color: C.onSurface, whiteSpace: 'nowrap' }}>{b.nome_pagador}</td>
+                          <td style={{ padding: '0.6rem 0.875rem', fontWeight: '600', color: C.onSurface, whiteSpace: 'nowrap' }}>{b.nome_pagador}{b.tipo_cred_dev && <span style={{ fontWeight: '500', color: C.onSurfaceVariant, fontSize: '0.85em' }}> ({b.tipo_cred_dev})</span>}</td>
                           {isAdmin && <td style={{ padding: '0.6rem 0.875rem', color: C.onSurfaceVariant, fontSize: '0.82rem', whiteSpace: 'nowrap' }}>{b.filial_nome}</td>}
-                          <td style={{ padding: '0.6rem 0.875rem', fontFamily: F.mono, fontSize: '0.82rem', color: C.onSurfaceVariant }}>{b.nosso_numero || '—'}</td>
+                          <td style={{ padding: '0.6rem 0.875rem', fontFamily: F.mono, fontSize: '0.82rem', color: C.onSurfaceVariant, whiteSpace: 'nowrap' }}>{b.nosso_numero || '—'}<EtiquetaCred nossoNumero={b.nosso_numero} /></td>
                           <td style={{ padding: '0.6rem 0.875rem', whiteSpace: 'nowrap', color: C.onSurface }}>{fDate(b.data_vencimento)}</td>
                           <td style={{ padding: '0.6rem 0.875rem', fontWeight: '700', color: liquidado ? C.statusSuccess : C.statusDanger, whiteSpace: 'nowrap', fontFamily: F.mono }}>{fBRL(b.valor)}</td>
                           <td style={{ padding: '0.6rem 0.875rem' }}>
